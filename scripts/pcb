@@ -1,0 +1,42 @@
+#!/bin/sh
+# Runs one tool with a Python that has KiCad's modules. "pcb setup" builds that Python once per computer.
+here=$(cd "$(dirname "$0")" && pwd -P)
+home=${PCB_LAYOUT_HOME:-$HOME/.local/share/pcb-layout}
+python=${PCB_PYTHON:-$home/venv/bin/python3}
+needs=$here/../requirements.txt
+tool=$1
+[ $# -gt 0 ] && shift
+
+if [ "$tool" = setup ]; then
+  for base in "$KICAD_PYTHON" /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 \
+              /usr/bin/python3 "$(command -v python3)"; do
+    [ -x "$base" ] && "$base" -c 'import pcbnew, wx' 2>/dev/null && break
+    base=
+  done
+  [ -z "$base" ] && echo "No Python here can import KiCad's pcbnew. Install KiCad 10, or set KICAD_PYTHON." >&2 && exit 1
+  mkdir -p "$home" && "$base" -m venv --system-site-packages "$home/venv" &&
+    "$home/venv/bin/pip" install -q --disable-pip-version-check -r "$needs" &&
+    "$home/venv/bin/python3" -c 'import pcbnew, wx, kipy, PIL, cairosvg, numpy, scipy; print("Ready. KiCad", pcbnew.Version())' &&
+    cp "$needs" "$home/venv/requirements.txt"
+  exit
+fi
+if [ "$tool" = install ]; then  # makes this copy the skill for every project on this computer
+  root=$(cd "$here/.." && pwd -P)
+  for folder in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+    link=$folder/pcb-layout
+    if [ -e "$link" ] && [ ! -L "$link" ]; then
+      echo "$link is a real folder, so it was left alone. Move it away first." >&2; exit 1
+    fi
+    mkdir -p "$folder" && ln -sfn "$root" "$link" && echo "$link -> $root"
+  done
+  exit
+fi
+if [ ! -f "$here/$tool.py" ]; then
+  echo "usage: pcb TOOL [arguments]    pcb TOOL --help" >&2
+  echo "tools: setup install plan prepare edit closeup check power verify compare heat groundvias autoroute datasheet" >&2
+  exit 2
+fi
+if [ -z "$PCB_PYTHON" ] && { [ ! -x "$python" ] || ! cmp -s "$needs" "$home/venv/requirements.txt"; }; then
+  echo "Run '$here/pcb setup' once first. It is also needed after an update that changes requirements.txt." >&2; exit 1
+fi
+PYTHONDONTWRITEBYTECODE=1 exec "$python" "$here/$tool.py" "$@"
