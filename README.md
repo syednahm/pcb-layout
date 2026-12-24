@@ -38,7 +38,7 @@ git submodule update --remote .agents/skills/pcb-layout      # in each repositor
 
 Facts about one board belong in that board's plan or log, not here.
 
-## Credit
+## License and credit
 
-Three reference pages come unchanged from [AI-PCB-layout](https://github.com/ChengminLi/AI-PCB-layout) under CC BY 4.0. See their
-[notice](references/power-pcb-design/NOTICE.md).
+[MIT](LICENSE), except three reference pages. They come unchanged from [AI-PCB-layout](https://github.com/ChengminLi/AI-PCB-layout) and stay
+under CC BY 4.0. See their [notice](references/power-pcb-design/NOTICE.md).
